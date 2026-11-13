@@ -1,0 +1,13 @@
+{
+  "devDependencies": {
+    "@types/crypto-js": "^4.2.2",
+    "autoprefixer": "^10.6.2",
+    "postcss": "^8.5.32",
+    "tailwindcss": "^4.3.4"
+  },
+  "dependencies": {
+    "@angular/cli": "^22.2.6",
+    "crypto-js": "^4.2.0",
+    "idb": "^8.0.4"
+  }
+}
