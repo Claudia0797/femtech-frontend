@@ -1,0 +1,167 @@
+<main class="min-h-screen bg-[#F8F9FA] text-[#1F2937] px-4 py-6 sm:px-6 lg:px-8">
+  <div class="max-w-5xl mx-auto space-y-6">
+    <!-- Cabecera técnica segregada -->
+    <header class="bg-white border border-slate-300 rounded-xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-[#2C4E5F]">
+          Control de acceso basado en roles (RBAC) · Zero-Knowledge
+        </p>
+        <h1 class="text-2xl font-bold text-[#1F2937] mt-0.5">
+          Panel de administración técnico
+        </h1>
+        <p class="text-sm text-slate-700 mt-1">
+          Gestión de cuentas seudonimizadas y métricas agregadas. Este panel no tiene acceso a datos clínicos ni registros locales de salud.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          (click)="loadAdminUsers()"
+          class="px-3.5 py-2 text-sm font-medium text-[#2C4E5F] bg-white border border-[#2C4E5F] hover:bg-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+        >
+          Actualizar métricas
+        </button>
+        <button
+          type="button"
+          (click)="logout()"
+          class="px-3.5 py-2 text-sm font-semibold text-white bg-[#1F2937] hover:bg-slate-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C84B31]"
+        >
+          Cerrar sesión
+        </button>
+      </div>
+    </header>
+
+    <!-- Aviso arquitectónico de privacidad Zero-Knowledge -->
+    <section
+      aria-label="Garantía de privacidad Zero-Knowledge"
+      class="bg-white border-l-4 border-[#2C4E5F] border-y border-r border-slate-300 rounded-xl p-4 shadow-sm text-sm text-slate-700"
+    >
+      <p class="font-semibold text-[#1F2937]">
+        Aislamiento estricto de Información de Salud Protegida (PHI)
+      </p>
+      <p class="mt-1">
+        Los ciclos, síntomas, estados de ánimo y notas se cifran en origen en el navegador de cada usuaria (IndexedDB) y nunca se exponen en la API administrativa ni en este panel.
+      </p>
+    </section>
+
+    <div
+      *ngIf="statusMessage"
+      role="status"
+      aria-live="polite"
+      class="p-3.5 rounded-lg bg-emerald-50 border border-emerald-300 text-sm text-emerald-950"
+    >
+      {{ statusMessage }}
+    </div>
+
+    <div
+      *ngIf="errorMessage"
+      role="alert"
+      aria-live="assertive"
+      class="p-3.5 rounded-lg bg-red-50 border border-red-300 text-sm text-red-900"
+    >
+      {{ errorMessage }}
+    </div>
+
+    <!-- Métricas agregadas -->
+    <section aria-labelledby="admin-metrics-heading" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <h2 id="admin-metrics-heading" class="sr-only">Métricas agregadas del sistema</h2>
+
+      <article class="bg-white border border-slate-300 rounded-xl p-4 shadow-sm">
+        <p class="text-xs font-semibold uppercase text-slate-600">Cuentas registradas</p>
+        <p class="text-2xl font-bold text-[#1F2937] mt-1">{{ metrics.totalAccounts }}</p>
+      </article>
+
+      <article class="bg-white border border-slate-300 rounded-xl p-4 shadow-sm">
+        <p class="text-xs font-semibold uppercase text-slate-600">Cuentas activas</p>
+        <p class="text-2xl font-bold text-[#2C4E5F] mt-1">{{ metrics.activeAccounts }}</p>
+      </article>
+
+      <article class="bg-white border border-slate-300 rounded-xl p-4 shadow-sm">
+        <p class="text-xs font-semibold uppercase text-slate-600">Cuentas bloqueadas</p>
+        <p class="text-2xl font-bold text-[#C84B31] mt-1">{{ metrics.blockedAccounts }}</p>
+      </article>
+
+      <article class="bg-white border border-slate-300 rounded-xl p-4 shadow-sm">
+        <p class="text-xs font-semibold uppercase text-slate-600">Administración (ADMIN)</p>
+        <p class="text-2xl font-bold text-[#1F2937] mt-1">{{ metrics.adminAccounts }}</p>
+      </article>
+    </section>
+
+    <!-- Tabla de gestión de cuentas -->
+    <section aria-labelledby="admin-users-heading" class="bg-white border border-slate-300 rounded-xl p-5 shadow-sm space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="admin-users-heading" class="text-lg font-bold text-[#1F2937]">
+          Cuentas del sistema (identificación seudonimizada por UUID)[cite: 2, 5]
+        </h2>
+      </div>
+
+      <p *ngIf="isLoading" class="text-sm text-slate-700">
+        Consultando cuentas...
+      </p>
+
+      <div *ngIf="!isLoading && users.length === 0" class="p-4 rounded-lg bg-[#F8F9FA] border border-slate-200 text-sm text-slate-700">
+        No hay registros de cuentas cargados en este momento.
+      </div>
+
+      <div *ngIf="!isLoading && users.length > 0" class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-300 text-xs uppercase text-slate-700">
+              <th class="py-2.5 pr-4">Identificador (UUID)</th>
+              <th class="py-2.5 pr-4">Correo</th>
+              <th class="py-2.5 pr-4">Rol</th>
+              <th class="py-2.5 pr-4">Estado</th>
+              <th class="py-2.5 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of users" class="border-b border-slate-200">
+              <td class="py-3 pr-4 font-mono text-xs text-slate-800">
+                {{ user.id }}
+              </td>
+              <td class="py-3 pr-4 text-[#1F2937]">
+                {{ user.email }}
+              </td>
+              <td class="py-3 pr-4">
+                <span class="px-2 py-0.5 text-xs font-semibold rounded bg-slate-100 border border-slate-300 text-[#1F2937]">
+                  {{ user.role }}
+                </span>
+              </td>
+              <td class="py-3 pr-4">
+                <span
+                  [class]="
+                    user.isActive
+                      ? 'px-2 py-0.5 text-xs font-semibold rounded bg-emerald-50 border border-emerald-300 text-emerald-900'
+                      : 'px-2 py-0.5 text-xs font-semibold rounded bg-red-50 border border-red-300 text-red-900'
+                  "
+                >
+                  {{ user.isActive ? 'Activa' : 'Bloqueada' }}
+                </span>
+              </td>
+              <td class="py-3 text-right space-x-2 whitespace-nowrap">
+                <button
+                  type="button"
+                  [disabled]="busyUserId === user.id"
+                  (click)="toggleAccountStatus(user)"
+                  class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-[#F8F9FA] hover:bg-slate-200 disabled:opacity-50 text-[#1F2937] focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+                >
+                  {{ user.isActive ? 'Bloquear' : 'Activar' }}
+                </button>
+
+                <button
+                  type="button"
+                  [disabled]="busyUserId === user.id"
+                  (click)="toggleAdminRole(user)"
+                  class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#2C4E5F] bg-white hover:bg-slate-100 disabled:opacity-50 text-[#2C4E5F] focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+                >
+                  {{ user.role === 'ADMIN' ? 'Pasar a USER' : 'Promover a ADMIN' }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>

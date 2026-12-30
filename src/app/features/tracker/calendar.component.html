@@ -1,0 +1,223 @@
+<main class="min-h-screen bg-[#F8F9FA] text-[#1F2937] px-4 py-6 sm:px-6 lg:px-8">
+  <div class="max-w-4xl mx-auto space-y-6">
+    <!-- Encabezado neutro y navegación -->
+    <header class="bg-white border border-slate-300 rounded-xl p-5 shadow-sm flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-[#2C4E5F]">
+          Bitácora local cifrada
+        </p>
+        <h1 class="text-2xl font-bold text-[#1F2937] mt-0.5">
+          Calendario de seguimiento
+        </h1>
+        <p class="text-sm text-slate-700 mt-1">
+          {{ showEstimates ? 'Mostrando registros históricos y estimaciones orientativas.' : 'Modo Solo Registro: se muestran únicamente los días anotados.' }}
+        </p>
+      </div>
+
+      <nav aria-label="Acciones principales" class="flex flex-wrap items-center gap-2.5">
+        <a
+          [routerLink]="['/app/add-symptom']"
+          [queryParams]="{ date: selectedDate }"
+          class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-white bg-[#C84B31] hover:bg-[#a93c25] rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-[#2C4E5F] focus:ring-offset-2"
+        >
+          + Registrar día
+        </a>
+        <a
+          routerLink="/app/privacy"
+          class="inline-flex items-center justify-center px-3.5 py-2.5 text-sm font-medium text-[#2C4E5F] bg-white border border-[#2C4E5F] hover:bg-slate-100 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-[#2C4E5F] focus:ring-offset-2"
+        >
+          Privacidad
+        </a>
+      </nav>
+    </header>
+
+    <!-- Barra de mes e interruptor "Modo Solo Registro" -->
+    <section aria-label="Controles del calendario" class="bg-white border border-slate-300 rounded-xl p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="previousMonth()"
+            aria-label="Mes anterior"
+            class="px-3 py-2 text-sm font-semibold text-[#1F2937] bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+          >
+            &lt;
+          </button>
+          <h2 class="text-lg font-bold text-[#1F2937] min-w-[11rem] text-center">
+            {{ monthLabel }}
+          </h2>
+          <button
+            type="button"
+            (click)="nextMonth()"
+            aria-label="Mes siguiente"
+            class="px-3 py-2 text-sm font-semibold text-[#1F2937] bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+          >
+            &gt;
+          </button>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          [attr.aria-checked]="showEstimates"
+          (click)="toggleEstimates()"
+          class="inline-flex items-center gap-3 self-start sm:self-auto px-3.5 py-2 rounded-lg border border-slate-300 bg-[#F8F9FA] text-sm font-medium text-[#1F2937] hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+        >
+          <span>Mostrar estimaciones de ciclo</span>
+          <span
+            aria-hidden="true"
+            [class]="
+              showEstimates
+                ? 'w-10 h-6 flex items-center bg-[#2C4E5F] rounded-full p-0.5 transition-colors'
+                : 'w-10 h-6 flex items-center bg-slate-400 rounded-full p-0.5 transition-colors'
+            "
+          >
+            <span
+              [class]="
+                showEstimates
+                  ? 'w-5 h-5 bg-white rounded-full shadow transform translate-x-4 transition-transform'
+                  : 'w-5 h-5 bg-white rounded-full shadow transform translate-x-0 transition-transform'
+              "
+            ></span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Días de la semana -->
+      <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-700">
+        <div *ngFor="let dayName of weekDays" class="py-1.5">
+          {{ dayName }}
+        </div>
+      </div>
+
+      <!-- Cuadrícula de días -->
+      <div class="grid grid-cols-7 gap-1.5" role="grid" [attr.aria-label]="'Calendario de ' + monthLabel">
+        <button
+          *ngFor="let cell of daysGrid"
+          type="button"
+          (click)="selectDay(cell)"
+          [attr.aria-pressed]="cell.isoDate === selectedDate"
+          [attr.aria-label]="cell.isoDate + (cell.hasSymptoms ? ', con registro' : '')"
+          [class]="
+            (cell.isoDate === selectedDate
+              ? 'ring-2 ring-[#2C4E5F] bg-slate-100 font-bold '
+              : 'bg-white hover:bg-slate-50 ') +
+            (!cell.inCurrentMonth ? 'opacity-50 ' : '') +
+            'min-h-[3.5rem] sm:min-h-[4.25rem] p-1.5 border border-slate-200 rounded-lg flex flex-col justify-between items-start text-left transition-colors focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]'
+          "
+        >
+          <span
+            [class]="
+              cell.isToday
+                ? 'inline-flex items-center justify-center w-6 h-6 text-xs font-bold rounded-full bg-[#2C4E5F] text-white'
+                : 'text-xs sm:text-sm text-[#1F2937]'
+            "
+          >
+            {{ cell.dayNumber }}
+          </span>
+
+          <div class="flex items-center gap-1 w-full">
+            <span
+              *ngIf="cell.hasCycleStart"
+              title="Inicio de ciclo registrado"
+              class="w-2.5 h-2.5 rounded-full bg-[#C84B31]"
+            ></span>
+            <span
+              *ngIf="cell.hasSymptoms"
+              title="Registro diario guardado"
+              class="w-2.5 h-2.5 rounded-full bg-[#2C4E5F]"
+            ></span>
+            <span
+              *ngIf="cell.isEstimated"
+              title="Estimación orientativa"
+              class="w-2.5 h-2.5 rounded-full border border-dashed border-slate-600"
+            ></span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Leyenda sobria -->
+      <div class="pt-2 border-t border-slate-200 flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-700">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#C84B31]"></span>
+          Inicio de ciclo registrado
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#2C4E5F]"></span>
+          Registro diario en IndexedDB
+        </span>
+        <span *ngIf="showEstimates" class="inline-flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full border border-dashed border-slate-600"></span>
+          Estimación orientativa
+        </span>
+      </div>
+    </section>
+
+    <!-- Detalle del día seleccionado -->
+    <section aria-labelledby="selected-day-heading" class="bg-white border border-slate-300 rounded-xl p-5 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div>
+          <h2 id="selected-day-heading" class="text-lg font-bold text-[#1F2937]">
+            Resumen del día {{ selectedDate }}
+          </h2>
+          <p class="text-xs text-slate-600">
+            Descifrado localmente en tu navegador
+          </p>
+        </div>
+        <a
+          [routerLink]="['/app/add-symptom']"
+          [queryParams]="{ date: selectedDate }"
+          class="text-sm font-semibold text-[#2C4E5F] underline hover:text-[#C84B31]"
+        >
+          Añadir o actualizar registro en esta fecha
+        </a>
+      </div>
+
+      <p *ngIf="isLoading" class="text-sm text-slate-700">
+        Cargando registros locales...
+      </p>
+
+      <div
+        *ngIf="!isLoading && selectedDaySymptoms.length === 0 && selectedDayCycles.length === 0"
+        class="p-4 rounded-lg bg-[#F8F9FA] border border-slate-200 text-sm text-slate-700"
+      >
+        No hay registros guardados para esta fecha. Todos los campos del formulario diario son opcionales.
+      </div>
+
+      <div *ngIf="!isLoading && selectedDaySymptoms.length > 0" class="space-y-3">
+        <article
+          *ngFor="let entry of selectedDaySymptoms"
+          class="p-4 rounded-lg bg-[#F8F9FA] border border-slate-200 space-y-2 text-sm"
+        >
+          <div class="flex flex-wrap gap-2">
+            <span
+              *ngIf="entry.payload.flowIntensity"
+              class="px-2.5 py-1 rounded bg-white border border-slate-300 text-xs font-medium text-[#1F2937]"
+            >
+              Flujo: {{ entry.payload.flowIntensity }}
+            </span>
+            <span
+              *ngIf="entry.payload.mood"
+              class="px-2.5 py-1 rounded bg-white border border-slate-300 text-xs font-medium text-[#1F2937]"
+            >
+              Estado de ánimo: {{ entry.payload.mood }}
+            </span>
+          </div>
+
+          <div *ngIf="entry.payload.symptoms?.length" class="flex flex-wrap gap-1.5">
+            <span
+              *ngFor="let sym of entry.payload.symptoms"
+              class="px-2.5 py-1 rounded-md bg-[#2C4E5F] text-white text-xs font-medium"
+            >
+              {{ sym }}
+            </span>
+          </div>
+
+          <p *ngIf="entry.payload.notes" class="text-[#1F2937] whitespace-pre-line">
+            {{ entry.payload.notes }}
+          </p>
+        </article>
+      </div>
+    </section>
+  </div>
+</main>

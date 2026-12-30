@@ -1,0 +1,214 @@
+<main class="min-h-screen bg-[#F8F9FA] text-[#1F2937] px-4 py-6 sm:px-6 lg:px-8">
+  <div class="max-w-3xl mx-auto space-y-6">
+    <header class="bg-white border border-slate-300 rounded-xl p-5 shadow-sm flex items-center justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-[#2C4E5F]">
+          Campos opcionales · Cifrado local AES
+        </p>
+        <h1 class="text-2xl font-bold text-[#1F2937] mt-0.5">
+          Registro diario de salud
+        </h1>
+      </div>
+
+      <a
+        routerLink="/app/calendar"
+        class="px-3.5 py-2 text-sm font-medium text-[#2C4E5F] bg-white border border-[#2C4E5F] hover:bg-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+      >
+        Volver al calendario
+      </a>
+    </header>
+
+    <!-- Panel informativo objetivo ("¿Cuándo consultar?") -->
+    <section aria-label="Información de orientación médica" class="bg-white border border-slate-300 rounded-xl p-4 shadow-sm">
+      <button
+        type="button"
+        (click)="toggleClinicalInfo()"
+        [attr.aria-expanded]="showClinicalInfo"
+        class="w-full flex items-center justify-between text-left text-sm font-semibold text-[#2C4E5F] focus:outline-none focus:ring-2 focus:ring-[#2C4E5F] rounded"
+      >
+        <span>Información de referencia: criterios objetivos para consultar a un profesional</span>
+        <span class="ml-2 px-2 py-0.5 text-xs rounded bg-slate-100 border border-slate-300">
+          {{ showClinicalInfo ? 'Ocultar' : 'Ver info' }}
+        </span>
+      </button>
+
+      <div *ngIf="showClinicalInfo" class="mt-3 pt-3 border-t border-slate-200 text-xs sm:text-sm text-slate-700 space-y-2">
+        <p>
+          Esta herramienta registra observaciones personales y no emite diagnósticos médicos. Conviene valorar una consulta sanitaria si aparece dolor que interfiere con las actividades cotidianas, sangrado prolongado o inusualmente abundante, o cambios persistentes sin explicación clara.
+        </p>
+        <p class="text-xs text-slate-600">
+          Referencia de rigor clínico y orientación en salud menstrual: Bucher et al. (2025) y guías clínicas de atención primaria/ginecología[cite: 1].
+        </p>
+      </div>
+    </section>
+
+    <div
+      *ngIf="feedbackMessage"
+      role="status"
+      aria-live="polite"
+      class="p-3.5 rounded-lg bg-emerald-50 border border-emerald-300 text-sm text-emerald-950"
+    >
+      {{ feedbackMessage }}
+    </div>
+
+    <div
+      *ngIf="errorMessage"
+      role="alert"
+      aria-live="assertive"
+      class="p-3.5 rounded-lg bg-red-50 border border-red-300 text-sm text-red-900"
+    >
+      {{ errorMessage }}
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="bg-white border border-slate-300 rounded-xl p-5 sm:p-6 shadow-sm space-y-6">
+      <!-- Fecha e inicio de ciclo -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+        <div>
+          <label for="entry-date" class="block text-sm font-semibold text-[#1F2937] mb-1.5">
+            Fecha del registro
+          </label>
+          <input
+            id="entry-date"
+            type="date"
+            formControlName="date"
+            class="w-full px-3.5 py-2 text-sm bg-white border border-slate-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+          />
+        </div>
+
+        <label class="inline-flex items-center gap-2.5 p-2.5 rounded-lg bg-[#F8F9FA] border border-slate-200 text-sm font-medium text-[#1F2937] cursor-pointer">
+          <input
+            type="checkbox"
+            formControlName="markCycleStart"
+            class="w-4 h-4 accent-[#C84B31] rounded focus:ring-2 focus:ring-[#2C4E5F]"
+          />
+          <span>Marcar como inicio de ciclo</span>
+        </label>
+      </div>
+
+      <!-- Intensidad de flujo (opcional) -->
+      <fieldset class="space-y-2">
+        <legend class="text-sm font-semibold text-[#1F2937]">
+          Intensidad de flujo (opcional)
+        </legend>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <label
+            *ngFor="let opt of flowOptions"
+            [class]="
+              form.controls.flowIntensity.value === opt.value
+                ? 'flex items-center justify-center px-3 py-2 text-sm font-semibold rounded-lg bg-[#2C4E5F] text-white cursor-pointer'
+                : 'flex items-center justify-center px-3 py-2 text-sm font-medium rounded-lg bg-[#F8F9FA] text-[#1F2937] border border-slate-300 hover:bg-slate-100 cursor-pointer'
+            "
+          >
+            <input
+              type="radio"
+              class="sr-only"
+              formControlName="flowIntensity"
+              [value]="opt.value"
+            />
+            <span>{{ opt.label }}</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <!-- Síntomas con escala de severidad 1 a 5 -->
+      <fieldset class="space-y-3">
+        <legend class="text-sm font-semibold text-[#1F2937]">
+          Síntomas e intensidad (opcional · escala de 1 a 5)
+        </legend>
+
+        <div class="flex flex-wrap gap-2">
+          <button
+            *ngFor="let sym of symptomCatalog"
+            type="button"
+            (click)="toggleSymptom(sym.id)"
+            [attr.aria-pressed]="isSymptomSelected(sym.id)"
+            [class]="
+              isSymptomSelected(sym.id)
+                ? 'px-3.5 py-2 text-sm font-semibold rounded-lg bg-[#2C4E5F] text-white focus:outline-none focus:ring-2 focus:ring-[#C84B31]'
+                : 'px-3.5 py-2 text-sm font-medium rounded-lg bg-[#F8F9FA] text-[#1F2937] border border-slate-300 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]'
+            "
+          >
+            {{ sym.label }}
+          </button>
+        </div>
+
+        <!-- Selector de severidad 1-5 por cada síntoma seleccionado -->
+        <div *ngIf="symptomCatalog.length > 0" class="space-y-2.5">
+          <ng-container *ngFor="let sym of symptomCatalog">
+            <div
+              *ngIf="isSymptomSelected(sym.id)"
+              class="p-3 rounded-lg bg-[#F8F9FA] border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+            >
+              <span class="text-sm font-medium text-[#1F2937]">
+                Intensidad — {{ sym.label }}
+              </span>
+              <div class="flex items-center gap-1.5" role="group" [attr.aria-label]="'Intensidad de ' + sym.label">
+                <span class="text-xs text-slate-600 mr-1">Leve</span>
+                <button
+                  *ngFor="let level of severityScale"
+                  type="button"
+                  (click)="setSymptomSeverity(sym.id, level)"
+                  [attr.aria-pressed]="selectedSeverities[sym.id] === level"
+                  [class]="
+                    selectedSeverities[sym.id] === level
+                      ? 'w-8 h-8 text-xs font-bold rounded-md bg-[#C84B31] text-white focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]'
+                      : 'w-8 h-8 text-xs font-semibold rounded-md bg-white text-[#1F2937] border border-slate-300 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]'
+                  "
+                >
+                  {{ level }}
+                </button>
+                <span class="text-xs text-slate-600 ml-1">Intenso</span>
+              </div>
+            </div>
+          </ng-container>
+        </div>
+      </fieldset>
+
+      <!-- Estado de ánimo (opcional) -->
+      <div>
+        <label for="mood-select" class="block text-sm font-semibold text-[#1F2937] mb-1.5">
+          Estado de ánimo (opcional)
+        </label>
+        <select
+          id="mood-select"
+          formControlName="mood"
+          class="w-full px-3.5 py-2 text-sm bg-white border border-slate-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+        >
+          <option value="">Sin especificar</option>
+          <option *ngFor="let m of moodOptions" [value]="m">{{ m }}</option>
+        </select>
+      </div>
+
+      <!-- Notas de texto libre (opcional) -->
+      <div>
+        <label for="entry-notes" class="block text-sm font-semibold text-[#1F2937] mb-1.5">
+          Notas personales (opcional)
+        </label>
+        <textarea
+          id="entry-notes"
+          rows="3"
+          formControlName="notes"
+          placeholder="Observaciones del día que se cifrarán localmente..."
+          class="w-full px-3.5 py-2 text-sm bg-white border border-slate-400 rounded-lg placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+        ></textarea>
+      </div>
+
+      <!-- Envío -->
+      <div class="pt-2 flex items-center justify-end gap-3">
+        <a
+          routerLink="/app/calendar"
+          class="px-4 py-2.5 text-sm font-medium text-slate-700 hover:text-[#1F2937]"
+        >
+          Cancelar
+        </a>
+        <button
+          type="submit"
+          [disabled]="isSaving"
+          class="px-5 py-2.5 text-sm font-semibold text-white bg-[#C84B31] hover:bg-[#a93c25] disabled:opacity-60 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-[#2C4E5F] focus:ring-offset-2"
+        >
+          {{ isSaving ? 'Cifrando y guardando...' : 'Guardar cifrado' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</main>

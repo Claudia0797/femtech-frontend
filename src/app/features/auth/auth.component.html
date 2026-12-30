@@ -1,0 +1,92 @@
+<main class="min-h-screen bg-slate-100 text-slate-900 flex items-center justify-center px-4 py-8">
+  <section aria-labelledby="auth-heading"
+    class="w-full max-w-md bg-white border border-slate-300 rounded-xl shadow-sm p-6 sm:p-8">
+    <div class="mb-6">
+      <p class="text-xs font-semibold uppercase tracking-wider text-amber-800">
+        Privacidad por diseño
+      </p>
+      <h1 id="auth-heading" class="mt-1 text-2xl font-bold text-slate-900">
+        {{ mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta' }}
+      </h1>
+      <p class="mt-2 text-sm text-slate-700 leading-relaxed">
+        Solo solicitamos correo y contraseña para gestionar tu acceso. Los datos de salud se
+        cifran y almacenan localmente en tu navegador.
+      </p>
+    </div>
+
+    <div role="tablist" aria-label="Modo de acceso"
+      class="grid grid-cols-2 gap-2 p-1 mb-6 bg-slate-100 rounded-lg border border-slate-200">
+      <button type="button" role="tab" [attr.aria-selected]="mode === 'login'" (click)="switchMode('login')" [class]="
+          mode === 'login'
+            ? 'py-2 px-3 text-sm font-semibold rounded-md bg-slate-900 text-white focus:outline-none focus:ring-2 focus:ring-amber-700 focus:ring-offset-2'
+            : 'py-2 px-3 text-sm font-medium rounded-md text-slate-800 hover:bg-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:ring-offset-2'
+        ">
+        Iniciar sesión
+      </button>
+
+      <button type="button" role="tab" [attr.aria-selected]="mode === 'register'" (click)="switchMode('register')"
+        [class]="
+          mode === 'register'
+            ? 'py-2 px-3 text-sm font-semibold rounded-md bg-slate-900 text-white focus:outline-none focus:ring-2 focus:ring-amber-700 focus:ring-offset-2'
+            : 'py-2 px-3 text-sm font-medium rounded-md text-slate-800 hover:bg-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:ring-offset-2'
+        ">
+        Registrarse
+      </button>
+    </div>
+
+    <div *ngIf="errorMessage" role="alert" aria-live="assertive"
+      class="mb-4 p-3 rounded-lg bg-red-50 border border-red-300 text-sm text-red-900">
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="statusMessage" role="status" aria-live="polite"
+      class="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-300 text-sm text-emerald-950">
+      {{ statusMessage }}
+    </div>
+
+    <form [formGroup]="authForm" (ngSubmit)="onSubmit()" novalidate class="space-y-4">
+      <div>
+        <label for="auth-email" class="block text-sm font-medium text-slate-900 mb-1">
+          Correo electrónico
+        </label>
+        <input id="auth-email" type="email" formControlName="email" autocomplete="email"
+          placeholder="nombre@ejemplo.com" [attr.aria-invalid]="emailControl.invalid && emailControl.touched"
+          class="w-full px-3.5 py-2.5 text-sm bg-white text-slate-900 border border-slate-400 rounded-lg placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:border-amber-700" />
+        <p *ngIf="emailControl.invalid && emailControl.touched" class="mt-1 text-xs text-red-800">
+          Introduce una dirección de correo electrónico válida.
+        </p>
+      </div>
+
+      <div>
+        <label for="auth-password" class="block text-sm font-medium text-slate-900 mb-1">
+          Contraseña
+        </label>
+        <input id="auth-password" type="password" formControlName="password"
+          [autocomplete]="mode === 'login' ? 'current-password' : 'new-password'" placeholder="Mínimo 6 caracteres"
+          [attr.aria-invalid]="passwordControl.invalid && passwordControl.touched"
+          class="w-full px-3.5 py-2.5 text-sm bg-white text-slate-900 border border-slate-400 rounded-lg placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:border-amber-700" />
+        <p *ngIf="passwordControl.invalid && passwordControl.touched" class="mt-1 text-xs text-red-800">
+          La contraseña debe tener al menos 6 caracteres.
+        </p>
+      </div>
+
+      <button type="submit" [disabled]="isSubmitting"
+        class="w-full mt-2 py-2.5 px-4 text-sm font-semibold text-white bg-amber-800 hover:bg-amber-900 disabled:opacity-60 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-amber-700 focus:ring-offset-2">
+        <ng-container *ngIf="!isSubmitting">
+          {{ mode === 'login' ? 'Entrar' : 'Crear cuenta' }}
+        </ng-container>
+        <ng-container *ngIf="isSubmitting">
+          Procesando...
+        </ng-container>
+      </button>
+    </form>
+
+    <div class="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between text-xs text-slate-700">
+      <span>Sin perfilado demográfico en servidor</span>
+      <a [routerLink]="mode === 'login' ? '/register' : '/login'"
+        class="font-semibold text-slate-900 underline hover:text-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-700 rounded">
+        {{ mode === 'login' ? '¿Necesitas cuenta?' : '¿Ya tienes cuenta?' }}
+      </a>
+    </div>
+  </section>
+</main>

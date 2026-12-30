@@ -1,0 +1,220 @@
+<main class="min-h-screen bg-[#F8F9FA] text-[#1F2937] px-4 py-6 sm:px-6 lg:px-8">
+  <div class="max-w-4xl mx-auto space-y-6">
+    <!-- Cabecera -->
+    <header class="bg-white border border-slate-300 rounded-xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 print:hidden">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-[#2C4E5F]">
+          Soberanía de datos · Zero-Knowledge
+        </p>
+        <h1 class="text-2xl font-bold text-[#1F2937] mt-0.5">
+          Centro de privacidad y datos
+        </h1>
+        <p class="text-sm text-slate-700 mt-1">
+          Tus registros clínicos se cifran localmente en este navegador; el servidor solo gestiona la cuenta y autenticación.
+        </p>
+      </div>
+
+      <a
+        routerLink="/app/calendar"
+        class="px-3.5 py-2 text-sm font-medium text-[#2C4E5F] bg-white border border-[#2C4E5F] hover:bg-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+      >
+        Volver al calendario
+      </a>
+    </header>
+
+    <!-- Mensajes de estado -->
+    <div
+      *ngIf="statusMessage"
+      role="status"
+      aria-live="polite"
+      class="p-3.5 rounded-lg bg-emerald-50 border border-emerald-300 text-sm text-emerald-950 print:hidden"
+    >
+      {{ statusMessage }}
+    </div>
+
+    <div
+      *ngIf="errorMessage"
+      role="alert"
+      aria-live="assertive"
+      class="p-3.5 rounded-lg bg-red-50 border border-red-300 text-sm text-red-900 print:hidden"
+    >
+      {{ errorMessage }}
+    </div>
+
+    <!-- Resumen de almacenamiento local -->
+    <section aria-labelledby="local-summary-heading" class="bg-white border border-slate-300 rounded-xl p-5 shadow-sm print:hidden">
+      <h2 id="local-summary-heading" class="text-lg font-bold text-[#1F2937] mb-3">
+        Almacenamiento local en este dispositivo
+      </h2>
+
+      <p *ngIf="isLoading" class="text-sm text-slate-700">
+        Consultando almacenes cifrados en IndexedDB...
+      </p>
+
+      <div *ngIf="!isLoading" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="p-4 rounded-lg bg-[#F8F9FA] border border-slate-200">
+          <p class="text-xs font-semibold uppercase text-slate-600">Ciclos registrados</p>
+          <p class="text-2xl font-bold text-[#1F2937] mt-1">{{ cycles.length }}</p>
+        </div>
+        <div class="p-4 rounded-lg bg-[#F8F9FA] border border-slate-200">
+          <p class="text-xs font-semibold uppercase text-slate-600">Registros diarios cifrados</p>
+          <p class="text-2xl font-bold text-[#1F2937] mt-1">{{ symptoms.length }}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Exportación técnica (JSON / CSV) y Resumen clínico -->
+    <section aria-labelledby="export-heading" class="bg-white border border-slate-300 rounded-xl p-5 shadow-sm space-y-4 print:hidden">
+      <div>
+        <h2 id="export-heading" class="text-lg font-bold text-[#1F2937]">
+          Exportación y apoyo a consulta médica
+        </h2>
+        <p class="text-sm text-slate-700 mt-1">
+          Descarga una copia completa de tu historial en formato estándar o genera un resumen cronológico legible para consulta sanitaria (omitiendo notas privadas en el resumen).
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <button
+          type="button"
+          (click)="exportJson()"
+          class="px-4 py-2.5 text-sm font-semibold text-[#2C4E5F] bg-white border border-[#2C4E5F] hover:bg-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+        >
+          Exportar JSON
+        </button>
+
+        <button
+          type="button"
+          (click)="exportCsv()"
+          class="px-4 py-2.5 text-sm font-semibold text-[#2C4E5F] bg-white border border-[#2C4E5F] hover:bg-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+        >
+          Exportar CSV
+        </button>
+
+        <button
+          type="button"
+          (click)="toggleClinicalSummary()"
+          class="px-4 py-2.5 text-sm font-semibold text-white bg-[#2C4E5F] hover:bg-[#1f3744] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C84B31]"
+        >
+          {{ showClinicalSummary ? 'Ocultar resumen clínico' : 'Ver resumen clínico' }}
+        </button>
+
+        <button
+          type="button"
+          (click)="printClinicalSummary()"
+          class="px-4 py-2.5 text-sm font-semibold text-white bg-[#C84B31] hover:bg-[#a93c25] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+        >
+          Imprimir / Guardar PDF
+        </button>
+      </div>
+    </section>
+
+    <!-- Vista de resumen clínico legible / imprimible -->
+    <section
+      *ngIf="showClinicalSummary"
+      aria-labelledby="clinical-report-heading"
+      class="bg-white border border-slate-400 rounded-xl p-6 shadow-sm space-y-4"
+    >
+      <div class="border-b border-slate-300 pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 id="clinical-report-heading" class="text-xl font-bold text-[#1F2937]">
+            Resumen cronológico de seguimiento (uso orientativo)
+          </h2>
+          <p class="text-xs text-slate-600 mt-0.5">
+            Generado localmente · No sustituye la valoración ni el criterio clínico profesional
+          </p>
+        </div>
+        <span class="text-xs font-medium text-slate-700">
+          Inicios de ciclo: {{ cycles.length }} · Entradas: {{ symptoms.length }}
+        </span>
+      </div>
+
+      <div *ngIf="cycles.length > 0">
+        <h3 class="text-sm font-bold text-[#1F2937] mb-2">Fechas de inicio de ciclo anotadas</h3>
+        <ul class="list-disc list-inside text-sm text-[#1F2937] space-y-1">
+          <li *ngFor="let c of cycles">
+            {{ c.startDate }}<span *ngIf="c.endDate"> — {{ c.endDate }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="text-sm font-bold text-[#1F2937] mb-2">Historial cronológico de registros</h3>
+        <div *ngIf="symptoms.length === 0" class="text-sm text-slate-700">
+          Sin registros diarios anotados todavía.
+        </div>
+
+        <div *ngIf="symptoms.length > 0" class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-300 text-xs uppercase text-slate-700">
+                <th class="py-2 pr-4">Fecha</th>
+                <th class="py-2 pr-4">Flujo</th>
+                <th class="py-2 pr-4">Síntomas</th>
+                <th class="py-2">Estado de ánimo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of symptoms" class="border-b border-slate-200">
+                <td class="py-2 pr-4 font-medium">{{ item.date }}</td>
+                <td class="py-2 pr-4">{{ item.payload.flowIntensity || '—' }}</td>
+                <td class="py-2 pr-4">
+                  {{ item.payload.symptoms?.length ? item.payload.symptoms?.join(', ') : '—' }}
+                </td>
+                <td class="py-2">{{ item.payload.mood || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="text-xs text-slate-700 pt-2 border-t border-slate-200">
+        Nota orientativa: este resumen reúne observaciones cronológicas registradas por la persona usuaria. Conviene consultar con un profesional sanitario ante dolor intenso o limitante, sangrado inusual o cambios persistentes.
+      </p>
+    </section>
+
+    <!-- Borrado definitivo (Derecho al olvido) -->
+    <section aria-labelledby="delete-heading" class="bg-white border border-red-300 rounded-xl p-5 shadow-sm space-y-3 print:hidden">
+      <h2 id="delete-heading" class="text-lg font-bold text-red-900">
+        Borrado definitivo de datos y cuenta
+      </h2>
+      <p class="text-sm text-slate-700 leading-relaxed">
+        Esta acción vacía por completo los almacenes locales de IndexedDB en este navegador y solicita la eliminación de tu cuenta en el servidor. Ten en cuenta que los datos locales guardados en <strong>otros dispositivos o navegadores</strong> no se borran automáticamente de forma remota.
+      </p>
+
+      <div *ngIf="!confirmDeleteStep">
+        <button
+          type="button"
+          (click)="requestDeleteConfirmation()"
+          class="px-4 py-2.5 text-sm font-semibold text-white bg-red-800 hover:bg-red-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700 focus:ring-offset-2"
+        >
+          Solicitar borrado definitivo
+        </button>
+      </div>
+
+      <div *ngIf="confirmDeleteStep" class="p-4 rounded-lg bg-red-50 border border-red-300 space-y-3">
+        <p class="text-sm font-semibold text-red-950">
+          ¿Confirmas la eliminación irreversible de los datos locales de este navegador y de la cuenta asociada?
+        </p>
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            [disabled]="isDeleting"
+            (click)="executePermanentDeletion()"
+            class="px-4 py-2 text-sm font-semibold text-white bg-red-800 hover:bg-red-900 disabled:opacity-60 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-700"
+          >
+            {{ isDeleting ? 'Eliminando...' : 'Sí, borrar definitivamente' }}
+          </button>
+          <button
+            type="button"
+            [disabled]="isDeleting"
+            (click)="cancelDeleteConfirmation()"
+            class="px-4 py-2 text-sm font-medium text-[#1F2937] bg-white border border-slate-300 hover:bg-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2C4E5F]"
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
