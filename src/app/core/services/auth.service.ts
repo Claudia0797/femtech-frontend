@@ -9,6 +9,7 @@ import {
   RegisterResponse,
   UserRole,
 } from '../models/health.models';
+import { environment } from '../../../environments/environment';
 
 interface JwtPayload {
   sub?: string;
@@ -21,7 +22,7 @@ interface JwtPayload {
 })
 export class AuthService {
   private readonly TOKEN_STORAGE_KEY = 'femtech_jwt_token';
-  private apiBaseUrl = 'http://localhost:3000';
+  private apiBaseUrl = environment.apiUrl;
 
   private readonly sessionSubject = new BehaviorSubject<AuthSession | null>(
     this.restoreSessionFromStorage()
