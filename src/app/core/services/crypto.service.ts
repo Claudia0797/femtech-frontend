@@ -5,89 +5,61 @@ import * as CryptoJS from 'crypto-js';
   providedIn: 'root',
 })
 export class CryptoService {
-  private readonly SESSION_KEY_STORAGE = 'femtech_local_secret';
-  private activeSecret: string | null = null;
+  private derivedKey: string | null = null;
+  private readonly KEY_SESSION_STORAGE = 'femtech_derived_key';
 
   /**
-   * Establece la clave local en memoria (por ejemplo, derivada de un PIN o frase local)
-   * y opcionalmente la mantiene en sessionStorage durante la sesión del navegador.
+   * Deriva una clave AES-256 estable a partir del secreto (contraseña o PIN)
+   * y del UUID del usuario (sal). No se envía nunca al servidor.
    */
-  setEncryptionKey(secret: string, persistInSession = true): void {
-    this.activeSecret = secret;
-    if (persistInSession) {
-      sessionStorage.setItem(this.SESSION_KEY_STORAGE, secret);
-    }
+  deriveAndSetKey(secret: string, userId: string): void {
+    const salt = CryptoJS.SHA256(`femtech-salt:${userId}`).toString();
+    const key = CryptoJS.PBKDF2(secret, salt, {
+      keySize: 256 / 32,
+      iterations: 10000,
+    }).toString();
+
+    this.derivedKey = key;
+    // Opcional: permite recargar la pestaña (F5) sin perder la clave en esa misma pestaña
+    sessionStorage.setItem(this.KEY_SESSION_STORAGE, key);
   }
 
-  /**
-   * Recupera la clave local activa. Si no existe aún, genera una clave aleatoria
-   * para la sesión actual para permitir pruebas inmediatas en el MVP.
-   */
-  getEncryptionKey(): string {
-    if (this.activeSecret) {
-      return this.activeSecret;
+  getActiveKey(): string {
+    if (!this.derivedKey) {
+      this.derivedKey = sessionStorage.getItem(this.KEY_SESSION_STORAGE);
     }
-
-    const stored = sessionStorage.getItem(this.SESSION_KEY_STORAGE);
-    if (stored) {
-      this.activeSecret = stored;
-      return stored;
+    if (!this.derivedKey) {
+      throw new Error('No hay clave de cifrado activa en memoria.');
     }
-
-    const generated = CryptoJS.lib.WordArray.random(32).toString(CryptoJS.enc.Hex);
-    this.activeSecret = generated;
-    sessionStorage.setItem(this.SESSION_KEY_STORAGE, generated);
-    return generated;
+    return this.derivedKey;
   }
 
-  clearEncryptionKey(): void {
-    this.activeSecret = null;
-    sessionStorage.removeItem(this.SESSION_KEY_STORAGE);
+  clearKey(): void {
+    this.derivedKey = null;
+    sessionStorage.removeItem(this.KEY_SESSION_STORAGE);
   }
 
-  /**
-   * Cifra un texto plano usando AES y devuelve un string cifrado.
-   */
-  encryptText(plainText: string, customKey?: string): string {
-    const key = customKey ?? this.getEncryptionKey();
-    return CryptoJS.AES.encrypt(plainText, key).toString();
+  encrypt(data: unknown): string {
+    const key = this.getActiveKey();
+    const json = JSON.stringify(data);
+    return CryptoJS.AES.encrypt(json, key).toString();
   }
 
-  /**
-   * Descifra un string cifrado con AES y devuelve el texto plano original.
-   * Si la clave no coincide o el dato está corrupto, devuelve null.
-   */
-  decryptText(cipherText: string, customKey?: string): string | null {
-    try {
-      const key = customKey ?? this.getEncryptionKey();
-      const bytes = CryptoJS.AES.decrypt(cipherText, key);
-      const decrypted = bytes.toString(CryptoJS.enc.Utf8);
-      return decrypted || null;
-    } catch {
-      return null;
+  decrypt<T>(ciphertext: string): T {
+    const key = this.getActiveKey();
+    const bytes = CryptoJS.AES.decrypt(ciphertext, key);
+    const decryptedJson = bytes.toString(CryptoJS.enc.Utf8);
+    if (!decryptedJson) {
+      throw new Error('No se pudo descifrar el registro (clave incorrecta o datos dañados).');
     }
+    return JSON.parse(decryptedJson) as T;
   }
 
-  /**
-   * Cifra un objeto JSON completo antes de guardarlo en IndexedDB.
-   */
-  encryptObject<T>(payload: T, customKey?: string): string {
-    const serialized = JSON.stringify(payload);
-    return this.encryptText(serialized, customKey);
+  encryptObject(data: unknown): string {
+    return this.encrypt(data);
   }
 
-  /**
-   * Descifra un payload cifrado y lo parsea de vuelta a su tipo original.
-   */
-  decryptObject<T>(cipherText: string, customKey?: string): T | null {
-    const plain = this.decryptText(cipherText, customKey);
-    if (!plain) {
-      return null;
-    }
-    try {
-      return JSON.parse(plain) as T;
-    } catch {
-      return null;
-    }
+  decryptObject<T>(ciphertext: string): T {
+    return this.decrypt<T>(ciphertext);
   }
 }

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
 import { CryptoService } from './crypto.service';
+import { AuthService } from './auth.service';
 
 export interface CycleEntryData {
   notes?: string;
@@ -67,15 +68,39 @@ interface FemTechDBSchema extends DBSchema {
   providedIn: 'root',
 })
 export class IndexedDbService {
-  private readonly DB_NAME = 'femtech_zero_knowledge_db';
+  private readonly DB_PREFIX = 'femtech_zero_knowledge_db_';
   private readonly DB_VERSION = 1;
   private dbPromise: Promise<IDBPDatabase<FemTechDBSchema>> | null = null;
+  private currentUserId: string | null = null;
 
-  constructor(private readonly cryptoService: CryptoService) {}
+  constructor(
+    private readonly cryptoService: CryptoService,
+    private readonly authService: AuthService
+  ) {}
 
-  private getDb(): Promise<IDBPDatabase<FemTechDBSchema>> {
+  private getActiveUserId(): string {
+    // Obtiene el UUID de la sesión actual (o 'anonymous' si no hubiera sesión)
+    const token = this.authService.getToken();
+    if (!token) {
+      throw new Error('No hay una sesión activa para acceder a los datos locales.');
+    }
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    return payload?.sub ?? 'default';
+  }
+
+  private async getDb(): Promise<IDBPDatabase<FemTechDBSchema>> {
+    const userId = this.getActiveUserId();
+
+    // Si cambió el usuario en el mismo navegador, cerramos la BD anterior
+    if (this.dbPromise && this.currentUserId !== userId) {
+      await this.closeCurrentDb();
+    }
+
     if (!this.dbPromise) {
-      this.dbPromise = openDB<FemTechDBSchema>(this.DB_NAME, this.DB_VERSION, {
+      this.currentUserId = userId;
+      const dbName = `${this.DB_PREFIX}${userId}`;
+
+      this.dbPromise = openDB<FemTechDBSchema>(dbName, this.DB_VERSION, {
         upgrade(db) {
           if (!db.objectStoreNames.contains('cycles')) {
             const cyclesStore = db.createObjectStore('cycles', { keyPath: 'id' });
@@ -96,13 +121,22 @@ export class IndexedDbService {
     return this.dbPromise;
   }
 
+  async closeCurrentDb(): Promise<void> {
+    if (this.dbPromise) {
+      const db = await this.dbPromise;
+      db.close();
+      this.dbPromise = null;
+      this.currentUserId = null;
+    }
+  }
+
   private generateLocalId(): string {
     return typeof crypto !== 'undefined' && 'randomUUID' in crypto
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
   }
 
-  // --- CYCLES ---
+  // --- Ciclos ---
 
   async saveCycle(startDate: string, endDate: string | undefined, data: CycleEntryData): Promise<string> {
     const db = await this.getDb();
@@ -128,7 +162,7 @@ export class IndexedDbService {
     }));
   }
 
-  // --- SYMPTOMS ---
+  // --- Síntomas ---
 
   async saveSymptom(date: string, payload: SymptomEntryData): Promise<string> {
     const db = await this.getDb();
@@ -162,7 +196,7 @@ export class IndexedDbService {
     }));
   }
 
-  // --- SETTINGS ---
+  // --- Ajustes ---
 
   async setSetting(key: string, value: string): Promise<void> {
     const db = await this.getDb();
