@@ -1,6 +1,8 @@
 {
-  "name": "femtech-frontend",
-  "short_name": "femtech-frontend",
+  "name": "SafeCycle",
+  "short_name": "SafeCycle",
+  "theme_color": "#2C4E5F",
+  "background_color": "#F8F9FA",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",
